@@ -29,15 +29,16 @@ const receiptRow = {
 };
 
 /** Any lookup the item details make (flows, runs, receipts…) finds nothing. */
+const prismaModels: Record<string, unknown> = {
+  purchaseReceipt: {
+    findUnique: jest.fn().mockResolvedValue(receiptRow),
+    findMany: jest.fn().mockResolvedValue([{ ...receiptRow, items: receiptRow.items.map((line) => ({ ...line, purchaseOrderItem: poItems.find((i) => i.id === line.purchaseOrderItemId) })) }]),
+  },
+  user: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
+  systemSetting: { findUnique: jest.fn().mockResolvedValue(null) },
+};
 const prisma = new Proxy(
-  {
-    purchaseReceipt: {
-      findUnique: jest.fn().mockResolvedValue(receiptRow),
-      findMany: jest.fn().mockResolvedValue([{ ...receiptRow, items: receiptRow.items.map((line) => ({ ...line, purchaseOrderItem: poItems.find((i) => i.id === line.purchaseOrderItemId) })) }]),
-    },
-    user: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
-    systemSetting: { findUnique: jest.fn().mockResolvedValue(null) },
-  } as Record<string, unknown>,
+  prismaModels,
   { get: (target, key: string) => target[key] ?? { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null) } },
 );
 const service = new ProcurementService(prisma as unknown as PrismaService, {} as InventoryService);

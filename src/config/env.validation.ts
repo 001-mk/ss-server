@@ -18,11 +18,16 @@ class EnvironmentVariables {
   @ValidateIf((env: EnvironmentVariables) => !!env.DATA_ENCRYPTION_KEY)
   @Matches(/^[0-9a-fA-F]{64}$/, { message: 'DATA_ENCRYPTION_KEY must be 64 hex characters (32 bytes)' })
   DATA_ENCRYPTION_KEY?: string;
+  /** Shared secret Vercel Cron sends to /api/v1/tasks/*. Leave unset to disable those routes. */
+  @ValidateIf((env: EnvironmentVariables) => !!env.CRON_SECRET)
+  @IsString() @MinLength(16, { message: 'CRON_SECRET must be at least 16 characters' })
+  CRON_SECRET?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>) {
   const normalized = { ...config };
   if (normalized.SWAGGER_ENABLED === '') delete normalized.SWAGGER_ENABLED;
+  if (normalized.CRON_SECRET === '') delete normalized.CRON_SECRET;
   const env = plainToInstance(EnvironmentVariables, normalized, { enableImplicitConversion: true });
   const errors = validateSync(env, { skipMissingProperties: false, whitelist: false });
   const messages = errors.flatMap((error) => Object.values(error.constraints ?? {}));

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { S3Client } from '@aws-sdk/client-s3';
 import { mkdir, readFile, rm, writeFile } from 'fs/promises';
@@ -30,6 +30,9 @@ export class StorageService {
     this.bucket = this.config.get<string>('R2_BUCKET') || this.config.get<string>('R2_BUCKET_NAME');
     if (endpoint && key && secret && this.bucket) {
       this.r2 = { endpoint, key, secret };
+    } else if (process.env.VERCEL) {
+      // Serverless file systems are read-only and not shared between instances, so local uploads cannot work.
+      this.logger.warn('R2 is not configured; file uploads are disabled on serverless hosting. Set the R2_* variables.');
     } else {
       this.logger.log('R2 is not configured; uploads are stored on local disk');
     }
@@ -56,6 +59,9 @@ export class StorageService {
     if (s3 && this.bucket) {
       await s3.client.send(new s3.sdk.PutObjectCommand({ Bucket: this.bucket, Key: key, Body: file.buffer, ContentType: file.mimetype }));
       return { objectKey: key, storage: 'r2' };
+    }
+    if (process.env.VERCEL) {
+      throw new ServiceUnavailableException('File storage is not configured on this server. Ask an administrator to set up R2.');
     }
     const target = this.localPath(key);
     await mkdir(dirname(target), { recursive: true });

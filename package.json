@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "prisma generate && prisma migrate deploy && nest build",
+    "build": "prisma generate && node scripts/migrate-deploy.mjs && nest build",
     "build:app": "prisma generate && nest build",
     "start": "prisma generate && nest start",
     "start:dev": "prisma generate && nest start --watch",
@@ -19,7 +19,7 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:deploy": "prisma migrate deploy",
+    "prisma:deploy": "node scripts/migrate-deploy.mjs",
     "prisma:status": "prisma migrate status",
     "prisma:seed": "tsx prisma/seed.ts",
     "create:superadmin": "tsx prisma/create-superadmin.ts",
